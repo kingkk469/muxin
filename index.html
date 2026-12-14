@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>木心 · 仙林寻木斩妖记</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ========== 顶部温润宣纸墨金栏（零 Emoji，全定制 SVG 墨线徽标） ========== -->
+    <header class="top-bar">
+      <div class="top-row-hero">
+        <div class="hero-card" id="btn-hero-info" title="查看人物属性与境界">
+          <div class="hero-avatar">
+            <img src="assets_ink/hero_ink.webp" alt="道童" class="hero-avatar-img" />
+            <span class="hero-lv-badge">Lv.<b id="stat-player-lv">1</b></span>
+          </div>
+          <div class="hero-meta">
+            <div class="hero-title-row">
+              <span id="stat-realm" class="realm-tag">林间樵童</span>
+              <span class="power-seal">战力 <b id="stat-power">101</b></span>
+            </div>
+            <div class="exp-bar-wrap">
+              <div id="exp-bar-fill" class="exp-bar-fill" style="width: 0%"></div>
+              <span id="exp-bar-text" class="exp-bar-text">0 / 45</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-right-group">
+          <button id="btn-zone-pill" class="zone-pill" title="切换仙林地图">
+            <span id="zone-name">翠松仙坡</span>
+            <span class="caret">▾</span>
+          </button>
+          <button id="btn-mute" class="icon-btn" title="音效开关"></button>
+          <button id="btn-settings" class="icon-btn" title="属性与设置"></button>
+        </div>
+      </div>
+
+      <div class="top-row-res">
+        <div class="res-chip stamina-chip" id="stamina-chip">
+          <span class="ico-slot" data-icon="stamina"></span>
+          <span class="res-val"><b id="stat-stamina">60</b>/<span id="stat-stamina-max">60</span></span>
+          <span id="stamina-timer" class="regen-hint">满</span>
+        </div>
+
+        <div class="res-chip dust-chip">
+          <span class="ico-slot" data-icon="dust"></span>
+          <span class="res-label">灵屑</span>
+          <span id="stat-dust" class="res-val">20</span>
+        </div>
+
+        <div class="res-chip dura-chip" id="btn-sharpen-top" title="耐久即战斗生命上限，点击磨刀复锋">
+          <span class="ico-slot" data-icon="heart"></span>
+          <span class="res-label">命/耐</span>
+          <span id="stat-dura" class="res-val">50</span>/<span id="stat-dura-max">50</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========== 主舞台（清雅水墨留白 2x 超清画卷） ========== -->
+    <main class="stage-wrap">
+      <canvas id="stage-canvas"></canvas>
+
+      <!-- 左上轻盈宣纸笺：当前特产爆率 + 狂点奇木感应 -->
+      <div class="stage-hud-left">
+        <div class="ink-tag">
+          <span id="zone-specialty-mini">特产：斧刃(攻) · 斧柄(命)</span>
+        </div>
+        <div class="special-meter" id="special-meter">
+          <div class="special-meter-head">
+            <span>秘宝奇木</span>
+            <span id="special-count">0/4</span>
+          </div>
+          <div class="special-bar-track">
+            <div id="special-bar-fill" class="special-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右上极简宣纸玉签：自动寻木 / 磨刀石 / 灵树 -->
+      <div class="stage-hud-right">
+        <div class="rarity-seal" id="zone-rarity-badge">白 · 绿 · 蓝</div>
+
+        <button id="btn-auto-hunt" class="stage-pill-btn auto-hunt-btn">
+          <span class="ico-slot" data-icon="auto"></span>
+          <span id="auto-hunt-text">自动寻木</span>
+        </button>
+
+        <button id="btn-sharpen-stage" class="stage-pill-btn sharpen-btn">
+          <span class="ico-slot" data-icon="whet"></span>
+          <span id="sharpen-btn-text">磨刀石</span>
+        </button>
+
+        <button id="btn-farm-stage" class="stage-pill-btn tree-btn">
+          <span class="ico-slot" data-icon="tree"></span>
+          <span>灵树 Lv.<b id="stat-farm-lv">1</b></span>
+          <span id="badge-farm-float" class="float-dot hidden">升</span>
+        </button>
+      </div>
+
+      <!-- 6秒狂点破心竞速浮层 -->
+      <div id="frenzy-hud" class="frenzy-hud hidden">
+        <div class="frenzy-top">
+          <span class="frenzy-title">秘宝奇木 · 六秒狂点破心</span>
+          <span class="frenzy-timer"><b id="frenzy-time">6.0</b>s</span>
+        </div>
+        <div class="frenzy-pct-row">
+          <span class="frenzy-pct-big" id="frenzy-pct">0%</span>
+          <span class="frenzy-meta">连劈 <b id="frenzy-taps">0</b> 斧 · 手速 <b id="frenzy-cps">0.0</b>/秒</span>
+        </div>
+        <div class="frenzy-bar-wrap">
+          <div id="frenzy-bar-fill" class="frenzy-bar-fill" style="width: 0%"></div>
+          <span class="frenzy-mark" style="left: 66.6%;">100% 破壳</span>
+          <span class="frenzy-mark" style="left: 80%;">120% 升品</span>
+        </div>
+        <div id="frenzy-tier-tip" class="frenzy-tier-tip">达到 100% 才能劈开拿秘宝，点得越快品级越高</div>
+      </div>
+
+      <!-- 舞台下沿：主线细条 + 朱砂印【闯关干 Boss】核心入口！ -->
+      <div class="stage-bottom-stack">
+        <button id="quest-bar" class="quest-bar">
+          <span class="quest-seal" id="quest-tag">卷一</span>
+          <span class="quest-text" id="quest-text">劈开第 1 根原木 (0/1)</span>
+          <span class="quest-reward" id="quest-reward">体力+14</span>
+        </button>
+
+        <button id="btn-challenge-boss" class="boss-cta">
+          <span class="boss-cta-seal" id="boss-cta-seal">讨伐</span>
+          <div class="boss-cta-mid">
+            <div class="boss-cta-title" id="boss-cta-title">闯关 1-1 · 松林小妖</div>
+            <div class="boss-cta-sub" id="boss-cta-sub">推荐战力 95 · 胜奖 体力+18 与装备</div>
+          </div>
+          <span class="boss-cta-status" id="boss-cta-status">可战</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ========== 底部宣纸墨金神斧装备区 ========== -->
+    <section class="bottom-dock">
+      <div class="attr-strip">
+        <span><i class="ico-mini" data-icon="sword"></i>攻 <b id="mini-atk">18</b></span>
+        <span><i class="ico-mini" data-icon="heart"></i>命 <b id="mini-hp">50</b></span>
+        <span><i class="ico-mini" data-icon="crit"></i>暴 <b id="mini-crit">10%</b></span>
+        <span><i class="ico-mini" data-icon="dodge"></i>闪 <b id="mini-dodge">8%</b></span>
+        <span><i class="ico-mini" data-icon="stun"></i>晕 <b id="mini-stun">8%</b></span>
+      </div>
+
+      <div class="slots-header">
+        <span class="slots-title">五部法斧 <small>点部位锻造，换装继承</small></span>
+        <div class="slots-header-right">
+          <span id="auto-dismantle-pill" class="auto-pill hidden">自动拆杂</span>
+          <button id="btn-open-bag" class="bag-pill-btn" title="打开法器匣切换对策抗性装">
+            <span class="ico-mini" data-icon="bag"></span>
+            <span>法器匣 <b id="stat-bag-count">0/12</b></span>
+          </button>
+        </div>
+      </div>
+      <div id="equip-slots" class="equip-slots"></div>
+
+      <nav class="nav-bar">
+        <button id="nav-farm" class="nav-btn">
+          <span class="ico-nav" data-icon="tree"></span>
+          <span class="nav-label">灵树提爆</span>
+          <span id="badge-farm" class="nav-badge hidden">升</span>
+        </button>
+        <button id="nav-zones" class="nav-btn">
+          <span class="ico-nav" data-icon="map"></span>
+          <span class="nav-label">仙林地图</span>
+          <span id="badge-zones" class="nav-badge hidden">新</span>
+        </button>
+        <button id="nav-ach" class="nav-btn nav-btn-accent">
+          <span class="ico-nav" data-icon="trophy"></span>
+          <span class="nav-label">成就领体</span>
+          <span id="badge-ach" class="nav-badge nav-badge-red hidden">0</span>
+        </button>
+        <button id="nav-bag" class="nav-btn">
+          <span class="ico-nav" data-icon="bag"></span>
+          <span class="nav-label">法器行囊</span>
+          <span id="badge-bag" class="nav-badge hidden">0</span>
+        </button>
+      </nav>
+    </section>
+  </div>
+
+  <!-- ========== 弹窗 0：战前妖怪情报与四矛四盾对冲卡 ========== -->
+  <div id="modal-boss-intel" class="modal-backdrop hidden">
+    <div class="modal-card intel-card">
+      <div class="intel-head">
+        <div class="intel-head-left">
+          <span id="intel-stage-badge" class="intel-stage-badge">1-1 关卡情报</span>
+          <h3 id="intel-boss-name">松林小妖</h3>
+        </div>
+        <button id="btn-intel-close" class="sheet-close">✕</button>
+      </div>
+
+      <div class="intel-boss-banner">
+        <div class="intel-boss-portrait">
+          <img id="intel-boss-img" src="assets_ink/boss_pine.webp" alt="妖怪" />
+        </div>
+        <div class="intel-boss-meta">
+          <div id="intel-boss-trait" class="intel-trait">普通小妖 · 初试锋芒</div>
+          <div class="intel-base-stats">
+            <span>生命 <b id="intel-boss-hp">140</b></span>
+            <span>攻击 <b id="intel-boss-atk">14</b></span>
+            <span>限时 <b>15 回合</b></span>
+          </div>
+          <div id="intel-boss-skill" class="intel-skill-tag hidden">每3回合必杀：巨根重砸</div>
+        </div>
+      </div>
+
+      <div class="intel-section-title">
+        <span>四矛四盾实时对冲诊断</span>
+        <small>红标易翻车，换对应抗性装立破</small>
+      </div>
+      <div id="intel-counter-grid" class="intel-counter-grid"></div>
+      <div id="intel-enemy-resist-note" class="intel-enemy-resist hidden"></div>
+
+      <div class="intel-tip-box">
+        <b>军师建言：</b><span id="intel-boss-tip"></span>
+      </div>
+
+      <div class="intel-actions">
+        <button id="btn-intel-bag" class="btn btn-secondary">
+          法器匣换装
+          <small id="intel-bag-hint">行囊 0/12 件</small>
+        </button>
+        <button id="btn-intel-fight" class="btn btn-gold">
+          拔斧开战
+          <small id="intel-reward-hint">胜奖 体力+18</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗 1：可视化自动回合制 Boss 战 ========== -->
+  <div id="modal-battle" class="modal-backdrop hidden">
+    <div class="modal-card battle-card">
+      <div class="battle-header">
+        <div class="battle-unit-bar">
+          <div class="bu-name" id="bt-player-name">林间樵童</div>
+          <div class="bu-hp-track">
+            <div id="bt-player-hp-trail" class="bu-hp-trail" style="width:100%"></div>
+            <div id="bt-player-hp-fill" class="bu-hp-fill player-hp" style="width:100%"></div>
+          </div>
+          <div class="bu-hp-num" id="bt-player-hp-num">50 / 50</div>
+        </div>
+        <div class="battle-round-seal">
+          <span>回合</span>
+          <b><i id="bt-round" style="font-style:normal;">1</i><small>/15</small></b>
+        </div>
+        <div class="battle-unit-bar right">
+          <div class="bu-name" id="bt-enemy-name">苍松千年妖</div>
+          <div class="bu-hp-track">
+            <div id="bt-enemy-hp-trail" class="bu-hp-trail" style="width:100%"></div>
+            <div id="bt-enemy-hp-fill" class="bu-hp-fill enemy-hp" style="width:100%"></div>
+          </div>
+          <div class="bu-hp-num" id="bt-enemy-hp-num">430 / 430</div>
+        </div>
+      </div>
+
+      <div class="battle-canvas-wrap">
+        <canvas id="battle-canvas"></canvas>
+        <div id="bt-skill-banner" class="bt-skill-banner hidden">
+          <span class="bt-skill-kicker">大妖必杀技</span>
+          <b id="bt-skill-name">巨根重砸</b>
+        </div>
+      </div>
+
+      <div class="battle-log-box" id="bt-logs"></div>
+
+      <div class="battle-ctrl-row">
+        <button id="btn-bt-speed" class="btn btn-secondary btn-sm">倍速：1× 切 2×</button>
+        <button id="btn-bt-skip" class="btn btn-primary btn-sm">直接结算</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗 2：Boss 战凯旋 / 惜败结算 ========== -->
+  <div id="modal-battle-result" class="modal-backdrop hidden">
+    <div class="modal-card small-card">
+      <div id="bt-res-seal" class="result-seal">凯旋</div>
+      <h3 id="bt-res-title">斩杀松林小妖</h3>
+      <p id="bt-res-desc" class="res-desc"></p>
+      <button id="btn-bt-res-ok" class="btn btn-primary btn-full">收下战利品</button>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗 3：掉落部件对比换装卡 ========== -->
+  <div id="modal-compare" class="modal-backdrop hidden">
+    <div class="modal-card compare-card">
+      <div class="compare-header">
+        <span id="compare-source-tag" class="source-tag">劈开灵木掉落</span>
+        <h3 id="compare-title">获得新部件</h3>
+      </div>
+
+      <div class="compare-grid">
+        <div class="part-box" id="compare-old-box">
+          <div class="part-box-tag">当前所佩</div>
+          <div class="part-icon-frame" id="compare-old-frame">
+            <img id="compare-old-img" alt="当前部件" />
+            <span class="part-lv-tag" id="compare-old-lv">Lv.1</span>
+          </div>
+          <div class="part-name" id="compare-old-name">凡品·玄石宽刃</div>
+          <div class="part-power">战力 <b id="compare-old-power">12</b></div>
+          <div class="part-stat" id="compare-old-stat">攻击力 +12</div>
+          <div class="part-resist" id="compare-old-resist">护盾：抗闪避 +18%</div>
+          <ul class="part-affixes" id="compare-old-affixes"></ul>
+        </div>
+
+        <div class="compare-vs">较</div>
+
+        <div class="part-box part-box-new" id="compare-new-box">
+          <div class="part-box-tag new-tag">新获法器</div>
+          <div class="part-icon-frame" id="compare-new-frame">
+            <img id="compare-new-img" alt="新部件" />
+            <span class="part-lv-tag" id="compare-new-lv">Lv.1</span>
+          </div>
+          <div class="part-name" id="compare-new-name">良品·百炼铁双月刃</div>
+          <div class="part-power">
+            战力 <b id="compare-new-power">29</b>
+            <span id="compare-diff-badge" class="diff-up">▲ +17</span>
+          </div>
+          <div class="part-stat" id="compare-new-stat">攻击力 +24</div>
+          <div class="part-resist" id="compare-new-resist">护盾：抗闪避 +26%</div>
+          <ul class="part-affixes" id="compare-new-affixes"></ul>
+        </div>
+      </div>
+
+      <div class="compare-actions compare-actions-3">
+        <button id="btn-dismantle-new" class="btn btn-secondary">
+          化灵屑 <small id="dismantle-dust-hint">+20灵屑</small>
+        </button>
+        <button id="btn-store-new" class="btn btn-ink-outline">
+          入法器匣 <small id="store-bag-hint">备战 0/12</small>
+        </button>
+        <button id="btn-equip-new" class="btn btn-primary">
+          佩戴换上 <small id="equip-old-dust-hint">旧件化灵屑</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗 4：狂点破心战绩结算 ========== -->
+  <div id="modal-frenzy-result" class="modal-backdrop hidden">
+    <div class="modal-card small-card">
+      <div id="fr-res-seal" class="result-seal">破心</div>
+      <h3 id="fr-res-title">破心成功</h3>
+      <div class="fr-pct-badge" id="fr-res-pct">达成 124%</div>
+      <p id="fr-res-desc" class="res-desc"></p>
+      <button id="btn-fr-res-ok" class="btn btn-primary btn-full">开启秘宝</button>
+    </div>
+  </div>
+
+  <!-- ========== 弹窗 5：通用宣纸卷轴抽屉 ========== -->
+  <div id="modal-sheet" class="modal-backdrop hidden">
+    <div class="modal-card sheet-card">
+      <div class="sheet-header">
+        <h3 id="sheet-title">标题</h3>
+        <button id="btn-sheet-close" class="sheet-close">✕</button>
+      </div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/axe_renderer.js"></script>
+  <script src="js/stage.js"></script>
+  <script src="js/battle.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
